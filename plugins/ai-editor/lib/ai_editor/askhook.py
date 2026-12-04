@@ -310,7 +310,7 @@ def terminal():
 
 
 def say_terminal(sid, message):
-    """Every open page shows "Claude needs you in the Terminal window" with message and chimes once (ask.js).
+    """Every open page shows "(1) Go to the Terminal" (banner and tab title, steady) and chimes once (ask.js).
     The session's next tool call or prompt clears it (toolhook.py)."""
     try:
         f = pages().parent / "terminal.json"

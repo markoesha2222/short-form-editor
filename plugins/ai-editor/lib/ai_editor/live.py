@@ -14,6 +14,7 @@ Stdlib only.
 import contextlib
 import hashlib
 import os
+import subprocess
 import sys
 import tempfile
 import threading
@@ -52,6 +53,13 @@ def argv_with_port(argv, port):
     else:
         a += ["--port", str(port)]
     return a
+
+
+def execv(args):
+    """os.execv that survives spaces in a path: on Windows it joins the arguments unquoted, so
+    ".../Video Editor/home.py" came back as ".../Video" and the restarted server died."""
+    args = [str(a) for a in args]
+    os.execv(args[0], [subprocess.list2cmdline([a]) for a in args] if os.name == "nt" else args)
 
 
 def vkey(name):
@@ -93,7 +101,7 @@ def reexec_on_change(srv, poll=1.0):
             port = srv.server_address[1]
             srv.server_close()
             argv = argv_with_port(sys.argv, port)
-            os.execv(sys.executable, [sys.executable, str(new / Path(sys.argv[0]).name), *argv[1:]])
+            execv([sys.executable, new / Path(sys.argv[0]).name, *argv[1:]])
         s = snap()
         if s == s0 or _busy[0]:
             continue
@@ -107,7 +115,7 @@ def reexec_on_change(srv, poll=1.0):
         print(f"{', '.join(p.name for p in changed)} changed: restarting on the same port", flush=True)
         port = srv.server_address[1]
         srv.server_close()
-        os.execv(sys.executable, [sys.executable] + argv_with_port(sys.argv, port))
+        execv([sys.executable] + argv_with_port(sys.argv, port))
 
 
 def demo():

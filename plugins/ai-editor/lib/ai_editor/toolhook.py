@@ -10,8 +10,8 @@ a long run stops at its next step. After STOP_S the file goes and the session wo
 Skills: each Skill call is added to the video it is about (askhook.asking_edit) as a line of
 <edit>/review/skills.jsonl, {"skill", "at"}; Your videos and the video's editor show them.
 
-Claude needs you in the Terminal: a Notification hook (a permission prompt, a question no page took, Claude idle and
-waiting) from a Claude the editor knows (one holding a job, listening, or on a video) writes $AI_EDITOR_HOME/terminal.json,
+Claude needs you in the Terminal: a Notification hook (a permission prompt, a question no page took; never the idle
+"waiting for your input" notice) from a Claude the editor knows (one holding a job, listening, or on a video) writes $AI_EDITOR_HOME/terminal.json,
 {"session", "message", "at"}; every open page shows it and chimes once (ask.js). That session's next tool call or the
 user typing in it (UserPromptSubmit) clears it.
 
@@ -68,9 +68,15 @@ def ours(payload, sid):
     return bool(askhook.asking_edit(payload, sid))
 
 
+def idle(payload):
+    """Claude Code's "waiting for your input" notice after a minute idle. Not a reason to send the user to the
+    Terminal: a listening Claude is idle all the time, and a question typed there shows through the Stop hook."""
+    return payload.get("notification_type") == "idle_prompt" or "waiting for your input" in (payload.get("message") or "")
+
+
 def notify(payload):
     sid = payload.get("session_id") or ""
-    if not sid or not ours(payload, sid):
+    if not sid or idle(payload) or not ours(payload, sid):
         return None
     return askhook.say_terminal(sid, payload.get("message") or "")
 
@@ -189,6 +195,9 @@ def demo():
     assert record({"tool_name": "Skill", "tool_input": {"skill": "x"}, "session_id": "other"}) is None, "no video: nothing"
     # Claude waits in the Terminal: a notice for a known session only, gone once it moves on
     assert notify({"session_id": "stranger", "message": "Claude needs your permission"}) is None, "not the editor's Claude"
+    assert notify({"session_id": "s3", "message": "Claude is waiting for your input"}) is None, "idle is not a question"
+    assert notify({"session_id": "s3", "notification_type": "idle_prompt", "message": "x"}) is None
+    assert not terminal_file().exists()
     assert notify({"session_id": "s3", "message": "Claude needs your permission to use Bash"})
     assert json.loads(terminal_file().read_text(encoding="utf-8"))["message"].startswith("Claude needs")
     clear("other")

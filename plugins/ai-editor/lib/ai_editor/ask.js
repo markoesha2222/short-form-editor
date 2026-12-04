@@ -45,8 +45,7 @@ const css=`#askq{position:fixed;inset:0;z-index:9999;display:none;align-items:ce
 #askq .aq-done{padding:18px 0 10px;font-size:15px;color:var(--a-body);text-align:center}
 #askbar{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:9999;display:none;align-items:center;gap:10px;margin:0;padding:11px 18px;border:1px solid var(--line,#E7E5E4);border-radius:999px;background:var(--panel,#fff);color:var(--ink,#0C0A09);font:600 14px/20px system-ui,-apple-system,"Segoe UI",sans-serif;box-shadow:0 8px 28px rgba(0,0,0,.16);cursor:pointer}
 #askterm{position:fixed;left:50%;top:16px;transform:translateX(-50%);z-index:9998;display:none;max-width:min(560px,calc(100vw - 32px));gap:12px;align-items:flex-start;padding:12px 16px;border-radius:14px;background:var(--ink,#0C0A09);color:var(--onink,#fff);font:14px/20px system-ui,-apple-system,"Segoe UI",sans-serif;box-shadow:0 12px 40px rgba(0,0,0,.25)}
-#askterm.on{display:flex}#askterm b{display:block;font-weight:600}#askterm span{display:block;opacity:.75;font-size:13px;line-height:18px}#askterm i{width:9px;height:9px;margin-top:6px;border-radius:50%;background:#F59E0B;flex-shrink:0;animation:aqp 1.2s ease-in-out infinite}
-@keyframes aqp{50%{opacity:.35}}
+#askterm.on{display:flex}#askterm b{display:block;font-weight:600}
 #askbar.on{display:flex}#askbar i{width:8px;height:8px;border-radius:50%;background:currentColor}#askbar span{font-weight:400;color:var(--muted,var(--t3,#78716C))}
 @media (max-width:520px){#askq{align-items:flex-end}#askq .aq-card{padding:22px 18px 14px;border-radius:18px}#askq h2{font-size:18px;line-height:25px}}`;
 const CLIP='<svg width="16" height="16" viewBox="0 0 16 16"><path d="M13 7.5l-5.3 5.3a3.2 3.2 0 01-4.5-4.5l5.6-5.6a2.1 2.1 0 013 3l-5.5 5.5a1 1 0 01-1.5-1.5L9.9 4.6" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>';
@@ -60,13 +59,15 @@ document.body.appendChild(el);
 // Esc folds the card into a bar that reopens it: the question is never lost
 const bar=document.createElement('button');bar.id='askbar';bar.type='button';bar.innerHTML='<i></i>Claude is asking you something<span>Open</span>';
 const term=document.createElement('div');term.id='askterm';term.setAttribute('role','status');document.body.appendChild(term);
-// Claude waits in a Terminal window (a permission prompt, a question no page took): say so on every page, chime once
+// Claude waits in a Terminal window (a permission prompt, a question no page took): one steady line on every page and
+// in the tab's title, chime once. Nothing blinks: the banner is built once, and the title is held (TERM below)
+const TERM='(1) Go to the Terminal';
 let TT=null;
 function terminal(t){
   if(!t){if(TT){term.classList.remove('on');if(document.title===TT)document.title=title0;TT=null}return}
-  term.innerHTML=`<i></i><div><b>Claude needs you in the Terminal window</b><span>${esc(t.message||'Go back to Claude Code to answer it.')}</span></div>`;term.classList.add('on');
-  if(!A&&document.title!==TITLE&&document.title!=='(1) Go to the Terminal'){title0=document.title;document.title=TT='(1) Go to the Terminal'}
-  if(askedNow('t'+t.at))alert1('Claude needs you in the Terminal',t.message||'');
+  if(!term.classList.contains('on')){term.innerHTML=`<b>${TERM}</b>`;term.classList.add('on')}
+  if(!A&&document.title!==TITLE&&document.title!==TERM){title0=document.title;document.title=TT=TERM}
+  if(askedNow('t'+t.at))alert1(TERM,t.message||'');
 }
 let title0=document.title;
 bar.onclick=()=>{bar.classList.remove('on');el.classList.add('on');el.querySelector('button,input')?.focus()};document.body.appendChild(bar);
@@ -83,9 +84,10 @@ function flag(on){const r=document.documentElement;window.askq=on&&A?{about:A.ab
 // the card up (not folded, not Home's row): the page's shortcuts stay off (review.html reads data-ask-open)
 new MutationObserver(()=>{const on=el.classList.contains('on')&&!!A,r=document.documentElement;if(!!r.dataset.askOpen!==on)on?r.dataset.askOpen='1':delete r.dataset.askOpen}).observe(el,{attributes:true,attributeFilter:['class']});
 // the tab's title holds "(1) Claude is asking" while a question is open: a page that retitles itself (review.html on
-// every refresh) is put back before the next paint, its own title kept for after (QA: the title flipped every 5-10 s)
+// every refresh) is put back before the next paint, its own title kept for after (QA: the title flipped every 5-10 s);
+// "(1) Go to the Terminal" is held the same way
 const T0=document.querySelector('title')||document.head.appendChild(document.createElement('title'));
-new MutationObserver(()=>{if(A&&document.title!==TITLE){title=document.title;document.title=TITLE}}).observe(T0,{childList:true,characterData:true,subtree:true});
+new MutationObserver(()=>{if(A&&document.title!==TITLE){title=document.title;document.title=TITLE}else if(!A&&TT&&document.title!==TT){title0=document.title;document.title=TT}}).observe(T0,{childList:true,characterData:true,subtree:true});
 // askOpen(id): Home's row for another open question puts that one on the card
 window.askOpen=id=>{if(!A)return;const o=id&&id!==A.id&&ALL.find(x=>x.id===id);if(o){A=o;i=0;ans=[];imgs=[];pics=[];sel=new Set();el.innerHTML='';draw()}bar.classList.remove('on');el.classList.add('on');el.querySelector('button,input')?.focus()};
 let A=null,ALL=[],i=0,ans=[],imgs=[],pics=[],sel=new Set(),title=null;

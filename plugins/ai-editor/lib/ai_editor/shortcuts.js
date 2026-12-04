@@ -48,7 +48,7 @@ const KM_TABLE=[
 // presets: only the actions with a sure equivalent there, the rest stay at cooked.'s. CapCut splits with ⌘B (cooked.
 // already has its Q / W trims, ⌘C / ⌘V / ⌘D and the arrows); Premiere's Add Edit is ⌘K and Resolve's razor ⌘B, Premiere
 // zooms the timeline with = and - and fits it with \, Resolve fits with Shift+Z. Both keep J K L, I O and Q W as here.
-const KM_PRESETS=[["cooked","cooked.",{}],["capcut","CapCut",{"split":["Mod+B"]}],
+const KM_PRESETS=[["cooked","Polar Editor",{}],["capcut","CapCut",{"split":["Mod+B"]}],
  ["premiere","Premiere Pro / Resolve",{"split":["Mod+K","Mod+B"],"zoom_in":["=","Mod+=","Mod++"],"zoom_out":["-","Mod+-","Mod+_"],"fit":["\\","Shift+Z"]}]];
 const KM=(()=>{
   const MAC=/Mac|iPhone|iPad/.test(navigator.platform),A={},eds=[];
